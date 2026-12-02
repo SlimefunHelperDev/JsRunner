@@ -1,0 +1,28 @@
+plugins {
+    id 'java-library'
+}
+
+repositories {
+    mavenCentral()
+}
+
+base {
+    archivesName = 'jsrunner-driver'
+}
+version = rootProject.version
+
+def apiJar = rootProject.tasks.named('apiJar')
+
+dependencies {
+    compileOnly "org.graalvm.polyglot:polyglot:${rootProject.graal_version}"
+    compileOnly files(apiJar.map { it.archiveFile })
+}
+
+tasks.named('compileJava') {
+    dependsOn apiJar
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}

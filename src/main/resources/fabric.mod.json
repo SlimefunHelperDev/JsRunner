@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "jsrunner",
+  "version": "${version}",
+  "name": "JsRunner",
+  "description": "Standalone JavaScript runtime library: the GraalVM JS driver used by JsMacros, without JsMacros' helper libraries. Other mods run scripts through me.matl114.jsrunner.api.JsRunner. Bundles GraalVM ${graal_version} (community).",
+  "authors": [
+    "matl114"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "me.matl114.jsrunner.JsRunnerMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "java": ">=21"
+  }
+}

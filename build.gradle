@@ -1,0 +1,73 @@
+plugins {
+    id 'fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Fabric'
+        url = 'https://maven.fabricmc.net/'
+    }
+}
+
+configurations {
+    // GraalVM polyglot + community JavaScript. Shipped as plain resources (not jar-in-jar) and loaded at
+    // runtime in an isolated class loader, the same way JsMacros CE loads its Graal extension.
+    graalRuntime {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:${project.minecraft_version}") {
+        transitive = false
+    }
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    graalRuntime "org.graalvm.polyglot:polyglot:${project.graal_version}"
+    graalRuntime "org.graalvm.polyglot:js-community:${project.graal_version}"
+}
+
+// Small jar with only the public API, for consumers to compile against (no Graal, no Minecraft types).
+def apiJar = tasks.register('apiJar', Jar) {
+    archiveClassifier = 'api'
+    from(sourceSets.main.java.classesDirectory) {
+        include 'me/matl114/jsrunner/api/**'
+    }
+}
+assemble.dependsOn apiJar
+
+// The driver project uses apiJar (registered above); evaluate it now so its jar task can be referenced.
+evaluationDependsOn(':driver')
+def driverJar = project(':driver').tasks.named('jar')
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'graal_version', project.graal_version
+    filesMatching('fabric.mod.json') {
+        expand('version': project.version, 'graal_version': project.graal_version)
+    }
+    into('META-INF/jsrunner/libs') {
+        from(driverJar)
+        from(configurations.graalRuntime)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
